@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IronLog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #14161A;
+    --bg-surface: #1E2126;
+    --bg-surface-raised: #262A30;
+    --bg-surface-hi: #2E333A;
+    --text-primary: #F2F0EA;
+    --text-muted: #9AA0A6;
+    --text-dim: #676D75;
+    --brass: #C9A25D;
+    --brass-dim: #8F7440;
+    --alex-accent: #5B9BC0;
+    --alinda-accent: #D08A6F;
+    --success: #6DA084;
+    --warning: #E4772E;
+    --danger: #D15850;
+    --border: #33383F;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --active-accent: var(--brass);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  body {
+    padding: 0 0 40px 0;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  h1, h2, h3, .display {
+    font-family: 'Oswald', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0;
+  }
+
+  .mono {
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    outline: none;
+  }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--active-accent);
+    outline-offset: 2px;
+  }
+
+  /* ===== Header ===== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 14px;
+    position: sticky;
+    top: 0;
+    background: var(--bg-primary);
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 26px; height: 26px;
+    flex-shrink: 0;
+  }
+  .brand h1 { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+  .brand h1 span { color: var(--active-accent); }
+
+  .profile-pill {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px 6px 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .profile-pill.visible { display: flex; }
+  .profile-pill .dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--active-accent);
+  }
+  .profile-pill button {
+    background: none;
+    color: var(--text-dim);
+    font-size: 12px;
+    text-decoration: underline;
+    padding: 0;
+    margin-left: 6px;
+  }
+
+  /* ===== Screens ===== */
+  .screen { padding: 0 20px; }
+  .hidden { display: none !important; }
+
+  /* ===== Profile select ===== */
+  .profile-screen {
+    padding-top: 60px;
+    text-align: center;
+  }
+  .profile-screen .tagline {
+    color: var(--text-muted);
+    font-size: 15px;
+    margin-bottom: 40px;
+  }
+  .profile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .profile-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 24px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    text-align: left;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .profile-card:active { transform: scale(0.98); }
+  .profile-card.alex { border-color: rgba(91,155,192,0.35); }
+  .profile-card.alinda { border-color: rgba(208,138,111,0.35); }
+  .profile-card .avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Oswald', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .profile-card.alex .avatar { background: rgba(91,155,192,0.18); color: var(--alex-accent); }
+  .profile-card.alinda .avatar { background: rgba(208,138,111,0.18); color: var(--alinda-accent); }
+  .profile-card .name { font-size: 22px; font-weight: 600; color: var(--text-primary); }
+  .profile-card .sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; font-family: 'Inter', sans-serif; text-transform: none; letter-spacing: 0; }
+
+  /* ===== Session header ===== */
+  .session-header {
+    padding: 18px 0 6px;
+  }
+  .session-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .session-meta .date { color: var(--text-muted); font-size: 13px; }
+  .day-type-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .day-type-badge {
+    font-family: 'Oswald', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--active-accent);
+    letter-spacing: 0.03em;
+  }
+  .day-type-select {
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* ===== Energy selector ===== */
+  .energy-section {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .energy-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+  }
+  .energy-options {
+    display: flex;
+    gap: 8px;
+  }
+  .energy-btn {
+    flex: 1;
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 4px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 20px;
+    line-height: 1.4;
+  }
+  .energy-btn .num { display: block; font-size: 10px; font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+  .energy-btn.selected {
+    background: rgba(201,162,93,0.15);
+    border-color: var(--active-accent);
+    color: var(--text-primary);
+  }
+
+  /* ===== Exercise cards ===== */
+  .exercise-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .exercise-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .exercise-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+  }
+  .exercise-card-head .info { flex: 1; }
+  .exercise-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .exercise-muscle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .plate-track {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .plate-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .plate-dot.filled { background: var(--active-accent); }
+  .expand-chevron {
+    color: var(--text-dim);
+    font-size: 18px;
+    padding: 4px 8px;
+    transition: transform 0.15s ease;
+  }
+  .exercise-card.open .expand-chevron { transform: rotate(180deg); }
+
+  .exercise-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.2s ease;
+    border-top: 1px solid transparent;
+  }
+  .exercise-card.open .exercise-body {
+    max-height: 600px;
+    border-top: 1px solid var(--border);
+  }
+  .exercise-body-inner { padding: 14px 16px 16px; }
+
+  .logged-sets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .logged-set-chip {
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-muted);
+  }
+  .logged-set-chip .n { color: var(--active-accent); }
+
+  .stepper-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stepper {
+    flex: 1;
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+  }
+  .stepper .label {
+    position: absolute;
+    font-size: 10px;
+  }
+  .stepper-col { flex: 1; }
+  .stepper-col .stepper-title {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 5px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+  }
+  .stepper button {
+    width: 30px; height: 30px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-hi);
+    color: var(--text-primary);
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .stepper input {
+    width: 100%;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    text-align: center;
+    -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .toggle-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .toggle-chip {
+    flex: 1;
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .toggle-chip.on {
+    background: rgba(109,160,132,0.15);
+    border-color: var(--success);
+    color: var(--text-primary);
+  }
+
+  .log-set-btn {
+    width: 100%;
+    background: var(--active-accent);
+    color: var(--bg-primary);
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border-radius: var(--radius-sm);
+    padding: 13px;
+  }
+  .log-set-btn:active { transform: scale(0.98); }
+  .log-set-btn.saving { opacity: 0.6; pointer-events: none; }
+
+  /* ===== Session footer ===== */
+  .session-footer {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-top: 8px;
+  }
+  .session-footer textarea {
+    width: 100%;
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px;
+    resize: vertical;
+    min-height: 60px;
+    margin-bottom: 12px;
+  }
+  .finish-btn {
+    width: 100%;
+    background: var(--bg-surface-hi);
+    border: 1px solid var(--active-accent);
+    color: var(--active-accent);
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-surface-hi);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast .icon { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .toast.success .icon { background: var(--success); }
+  .toast.error .icon { background: var(--danger); }
+
+  /* ===== Loading ===== */
+  .loading-screen {
+    padding-top: 100px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--active-accent);
+    margin: 0 auto 16px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-state {
+    text-align: center;
+    padding: 30px 20px;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="11" width="3" height="4" rx="1" fill="var(--active-accent)"/>
+        <rect x="6" y="8" width="3" height="10" rx="1" fill="var(--active-accent)"/>
+        <rect x="11" y="12" width="4" height="2" fill="var(--active-accent)"/>
+        <rect x="17" y="8" width="3" height="10" rx="1" fill="var(--active-accent)"/>
+        <rect x="21" y="11" width="3" height="4" rx="1" fill="var(--active-accent)"/>
+      </svg>
+      <h1>IRON<span>LOG</span></h1>
+    </div>
+    <div class="profile-pill" id="profilePill">
+      <div class="dot"></div>
+      <span id="profilePillName"></span>
+      <button id="switchProfileBtn">switch</button>
+    </div>
+  </div>
+
+  <!-- PROFILE SELECT SCREEN -->
+  <div class="screen profile-screen" id="profileScreen">
+    <div class="tagline">Who's lifting?</div>
+    <div class="profile-cards">
+      <button class="profile-card alex" data-person="Alex">
+        <div class="avatar">A</div>
+        <div>
+          <div class="name">Alex</div>
+          <div class="sub">Push · Pull · Legs · Arms</div>
+        </div>
+      </button>
+      <button class="profile-card alinda" data-person="Alinda">
+        <div class="avatar">A</div>
+        <div>
+          <div class="name">Alinda</div>
+          <div class="sub">Same split, adapted program</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- LOADING SCREEN -->
+  <div class="screen loading-screen hidden" id="loadingScreen">
+    <div class="spinner"></div>
+    <div id="loadingText">Loading today's session...</div>
+  </div>
+
+  <!-- SESSION SCREEN -->
+  <div class="screen hidden" id="sessionScreen">
+    <div class="session-header">
+      <div class="session-meta">
+        <span class="mono date" id="sessionDate"></span>
+      </div>
+      <div class="day-type-row">
+        <span class="day-type-badge" id="dayTypeBadge">—</span>
+        <select class="day-type-select" id="dayTypeSelect">
+          <option value="Push">Push</option>
+          <option value="Pull">Pull</option>
+          <option value="Legs">Legs</option>
+          <option value="Arms">Arms</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="energy-section">
+      <div class="energy-label">Energy level today</div>
+      <div class="energy-options" id="energyOptions">
+        <button class="energy-btn" data-val="2">😴<span class="num mono">1-3</span></button>
+        <button class="energy-btn" data-val="4">😐<span class="num mono">4-5</span></button>
+        <button class="energy-btn" data-val="6">💪<span class="num mono">6-7</span></button>
+        <button class="energy-btn" data-val="8">🔥<span class="num mono">8-9</span></button>
+        <button class="energy-btn" data-val="10">⚡<span class="num mono">10</span></button>
+      </div>
+    </div>
+
+    <div class="exercise-list" id="exerciseList"></div>
+
+    <div class="session-footer">
+      <div class="energy-label">Session notes</div>
+      <textarea id="sessionNotes" placeholder="Anything worth remembering for next time..."></textarea>
+      <button class="finish-btn" id="finishBtn">Finish session</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <div class="icon"></div>
+    <span id="toastText"></span>
+  </div>
+
+<script>
+  const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzLC_KT0i79Wnt1V84BfWw2luOQ_0zk6kcAy2yLh3MikCaaB4M9hgWKem5m1C-Iz8tPPA/exec';
+
+  const state = {
+    person: null,
+    date: null,
+    dayType: null,
+    energyLevel: null,
+    exercises: [],
+    todaySets: [],
+    scheduleFound: false
+  };
+
+  function todayISO() {
+    const d = new Date();
+    const tz = d.getTimezoneOffset();
+    const local = new Date(d.getTime() - tz * 60000);
+    return local.toISOString().slice(0, 10);
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  // ===== Networking =====
+  async function backendGet(action, params) {
+    const url = new URL(BACKEND_URL);
+    url.searchParams.set('action', action);
+    Object.keys(params || {}).forEach(k => url.searchParams.set(k, params[k]));
+    const res = await fetch(url.toString());
+    return res.json();
+  }
+
+  async function backendPost(action, params) {
+    const res = await fetch(BACKEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action, ...params })
+    });
+    return res.json();
+  }
+
+  // ===== Toast =====
+  let toastTimer;
+  function showToast(message, type) {
+    const toast = el('toast');
+    el('toastText').textContent = message;
+    toast.className = 'toast visible ' + (type || 'success');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.className = 'toast ' + (type || 'success'); }, 2600);
+  }
+
+  // ===== Profile selection =====
+  document.querySelectorAll('.profile-card').forEach(card => {
+    card.addEventListener('click', () => selectProfile(card.dataset.person));
+  });
+
+  el('switchProfileBtn').addEventListener('click', () => {
+    state.person = null;
+    el('profilePill').classList.remove('visible');
+    el('sessionScreen').classList.add('hidden');
+    el('profileScreen').classList.remove('hidden');
+  });
+
+  async function selectProfile(person) {
+    state.person = person;
+    state.date = todayISO();
+
+    document.documentElement.style.setProperty('--active-accent',
+      person === 'Alex' ? 'var(--alex-accent)' : 'var(--alinda-accent)');
+
+    el('profilePillName').textContent = person;
+    el('profilePill').classList.add('visible');
+    el('profileScreen').classList.add('hidden');
+    el('loadingScreen').classList.remove('hidden');
+
+    try {
+      const [exRes, schedRes, setsRes] = await Promise.all([
+        backendGet('getExercises', {}),
+        backendGet('getSchedule', { date: state.date }),
+        backendGet('getTodaySets', { person: state.person, date: state.date })
+      ]);
+
+      state.exercises = exRes.success ? exRes.data : [];
+      state.todaySets = setsRes.success ? setsRes.data : [];
+
+      if (schedRes.success && schedRes.data.length > 0) {
+        state.dayType = schedRes.data[0].Day_Type;
+        state.scheduleFound = true;
+      } else {
+        state.dayType = guessDayTypeFromWeekday();
+        state.scheduleFound = false;
+      }
+
+      renderSession();
+      el('loadingScreen').classList.add('hidden');
+      el('sessionScreen').classList.remove('hidden');
+    } catch (err) {
+      el('loadingText').textContent = 'Connection failed — check your internet and try again.';
+    }
+  }
+
+  function guessDayTypeFromWeekday() {
+    const map = { 1: 'Push', 2: 'Pull', 4: 'Legs', 5: 'Arms' };
+    return map[new Date().getDay()] || 'Push';
+  }
+
+  // ===== Session rendering =====
+  function renderSession() {
+    el('sessionDate').textContent = new Date(state.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    el('dayTypeBadge').textContent = state.dayType.toUpperCase();
+    el('dayTypeSelect').value = state.dayType;
+
+    renderExerciseList();
+  }
+
+  el('dayTypeSelect').addEventListener('change', (e) => {
+    state.dayType = e.target.value;
+    el('dayTypeBadge').textContent = state.dayType.toUpperCase();
+    renderExerciseList();
+  });
+
+  el('energyOptions').addEventListener('click', (e) => {
+    const btn = e.target.closest('.energy-btn');
+    if (!btn) return;
+    state.energyLevel = btn.dataset.val;
+    document.querySelectorAll('.energy-btn').forEach(b => b.classList.toggle('selected', b === btn));
+  });
+
+  function setsForExercise(exerciseName) {
+    return state.todaySets.filter(s => s.Exercise_Name === exerciseName)
+      .sort((a, b) => Number(a.Set_Number) - Number(b.Set_Number));
+  }
+
+  function renderExerciseList() {
+    const relevant = state.exercises.filter(ex => ex.Day_Type === state.dayType || ex.Day_Type === 'All');
+    const list = el('exerciseList');
+
+    if (relevant.length === 0) {
+      list.innerHTML = '<div class="empty-state">No exercises found for this day yet. Add some to the EXERCISES tab in the Sheet.</div>';
+      return;
+    }
+
+    list.innerHTML = relevant.map((ex, i) => {
+      const sets = setsForExercise(ex.Exercise_Name);
+      const nextSetNum = sets.length + 1;
+      const dots = Array.from({ length: 5 }, (_, d) => `<div class="plate-dot ${d < sets.length ? 'filled' : ''}"></div>`).join('');
+      return `
+        <div class="exercise-card" data-idx="${i}">
+          <div class="exercise-card-head" data-toggle="${i}">
+            <div class="info">
+              <div class="exercise-name">${ex.Exercise_Name}</div>
+              <div class="exercise-muscle">${ex.Muscle_Group || ''}</div>
+              <div class="plate-track">${dots}</div>
+            </div>
+            <div class="expand-chevron">▾</div>
+          </div>
+          <div class="exercise-body">
+            <div class="exercise-body-inner">
+              <div class="logged-sets" data-logged="${i}">
+                ${sets.length ? sets.map(s => `<div class="logged-set-chip"><span class="n">#${s.Set_Number}</span> ${s.Weight_kg}kg × ${s.Reps}</div>`).join('') : '<span style="color:var(--text-dim);font-size:12px;">No sets logged yet</span>'}
+              </div>
+              <div class="stepper-row">
+                <div class="stepper-col">
+                  <div class="stepper-title">Weight (kg)</div>
+                  <div class="stepper">
+                    <button data-step="-2.5" data-field="weight" data-idx="${i}">−</button>
+                    <input type="number" step="2.5" id="weight-${i}" value="${lastWeight(sets, ex)}" inputmode="decimal">
+                    <button data-step="2.5" data-field="weight" data-idx="${i}">+</button>
+                  </div>
+                </div>
+                <div class="stepper-col">
+                  <div class="stepper-title">Reps</div>
+                  <div class="stepper">
+                    <button data-step="-1" data-field="reps" data-idx="${i}">−</button>
+                    <input type="number" step="1" id="reps-${i}" value="8" inputmode="numeric">
+                    <button data-step="1" data-field="reps" data-idx="${i}">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-chip" data-toggle-field="tempo" data-idx="${i}">Tempo OK</div>
+                ${state.person === 'Alex' ? `<div class="toggle-chip" data-toggle-field="restpause" data-idx="${i}">Rest-pause</div>` : ''}
+              </div>
+              <button class="log-set-btn" data-log="${i}">Log set ${nextSetNum}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    attachExerciseListeners(relevant);
+  }
+
+  function lastWeight(sets, ex) {
+    if (sets.length > 0) return sets[sets.length - 1].Weight_kg;
+    return '';
+  }
+
+  function attachExerciseListeners(relevant) {
+    document.querySelectorAll('[data-toggle]').forEach(head => {
+      head.addEventListener('click', () => {
+        head.closest('.exercise-card').classList.toggle('open');
+      });
+    });
+
+    document.querySelectorAll('[data-step]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = btn.dataset.idx;
+        const field = btn.dataset.field;
+        const step = parseFloat(btn.dataset.step);
+        const input = el(field + '-' + idx);
+        let val = parseFloat(input.value) || 0;
+        val = Math.max(0, val + step);
+        input.value = field === 'weight' ? val.toFixed(1).replace(/\.0$/, '') : val;
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-field]').forEach(chip => {
+      chip.addEventListener('click', () => chip.classList.toggle('on'));
+    });
+
+    document.querySelectorAll('[data-log]').forEach(btn => {
+      btn.addEventListener('click', () => logSet(btn.dataset.log, relevant, btn));
+    });
+  }
+
+  async function logSet(idx, relevant, btn) {
+    const ex = relevant[idx];
+    const weight = el('weight-' + idx).value;
+    const reps = el('reps-' + idx).value;
+    const card = btn.closest('.exercise-card');
+    const tempoOn = card.querySelector('[data-toggle-field="tempo"]')?.classList.contains('on');
+    const restPauseOn = card.querySelector('[data-toggle-field="restpause"]')?.classList.contains('on');
+
+    if (!weight || !reps) {
+      showToast('Enter weight and reps first', 'error');
+      return;
+    }
+    if (!state.energyLevel) {
+      showToast('Pick an energy level above first', 'error');
+      return;
+    }
+
+    const sets = setsForExercise(ex.Exercise_Name);
+    const setNumber = sets.length + 1;
+
+    btn.classList.add('saving');
+    btn.textContent = 'Saving...';
+
+    try {
+      const res = await backendPost('logSet', {
+        person: state.person,
+        date: state.date,
+        dayType: state.dayType,
+        exerciseName: ex.Exercise_Name,
+        setNumber: setNumber,
+        weightKg: weight,
+        reps: reps,
+        tempoOk: tempoOn ? 'Yes' : '',
+        restPauseUsed: restPauseOn ? 'Yes' : '',
+        energyLevel: state.energyLevel,
+        notes: ''
+      });
+
+      if (res.success) {
+        state.todaySets.push({
+          Exercise_Name: ex.Exercise_Name,
+          Set_Number: setNumber,
+          Weight_kg: weight,
+          Reps: reps
+        });
+        showToast('Set ' + setNumber + ' saved', 'success');
+        renderExerciseList();
+        // keep this card open after re-render
+        const newCard = document.querySelector(`.exercise-card[data-idx="${idx}"]`);
+        if (newCard) newCard.classList.add('open');
+      } else {
+        showToast('Save failed: ' + res.error, 'error');
+        btn.classList.remove('saving');
+        btn.textContent = 'Log set ' + setNumber;
+      }
+    } catch (err) {
+      showToast('Connection error — try again', 'error');
+      btn.classList.remove('saving');
+      btn.textContent = 'Log set ' + setNumber;
+    }
+  }
+
+  // ===== Finish session =====
+  el('finishBtn').addEventListener('click', async () => {
+    if (!state.energyLevel) {
+      showToast('Pick an energy level first', 'error');
+      return;
+    }
+    const notes = el('sessionNotes').value;
+    const btn = el('finishBtn');
+    btn.textContent = 'Saving...';
+    try {
+      const res = await backendPost('logSet', {
+        person: state.person,
+        date: state.date,
+        dayType: state.dayType,
+        exerciseName: 'Session Summary',
+        setNumber: '',
+        weightKg: '',
+        reps: '',
+        tempoOk: '',
+        restPauseUsed: '',
+        energyLevel: state.energyLevel,
+        notes: notes
+      });
+      if (res.success) {
+        showToast('Session saved. Nice work.', 'success');
+        el('sessionNotes').value = '';
+      } else {
+        showToast('Could not save notes: ' + res.error, 'error');
+      }
+    } catch (err) {
+      showToast('Connection error — try again', 'error');
+    }
+    btn.textContent = 'Finish session';
+  });
+</script>
+</body>
+</html>
